@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="Calculadora del impacto económico de un brote PRRSV en granjas porcinas españolas. Basada en la cepa Rosalía PRRSV-1.">
+<meta name="theme-color" content="#007AFF">
+<meta property="og:title" content="PRRSV · Calculadora de Impacto Económico">
+<meta property="og:description" content="Estima las pérdidas de un brote PRRSV en tu granja. Basada en evidencia científica – cepa Rosalía 2026.">
+<title>PRRSV · Impacto Económico</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --blue: #007AFF;
+    --blue-light: #E8F2FF;
+    --green: #34C759;
+    --green-light: #E8F9ED;
+    --orange: #FF9500;
+    --orange-light: #FFF4E5;
+    --red: #FF3B30;
+    --red-light: #FFE9E8;
+    --label-primary: #1C1C1E;
+    --label-secondary: #6C6C70;
+    --label-tertiary: #AEAEB2;
+    --separator: #E5E5EA;
+    --fill-tertiary: #F2F2F7;
+    --radius-card: 20px;
+    --radius-inner: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+    --shadow-card: 0 2px 20px rgba(0,0,0,0.08), 0 1px 4px rgba(0,0,0,0.04);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--label-primary);
+    min-height: 100vh;
+    padding-bottom: 48px;
+    -webkit-font-smoothing: antialiased;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: rgba(242,242,247,0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: env(safe-area-inset-top, 20px) 20px 16px;
+    padding-top: max(env(safe-area-inset-top, 16px), 48px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+  }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--blue);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+  .header-badge .dot {
+    width: 5px; height: 5px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--label-primary);
+    line-height: 1.1;
+  }
+  h1 span { color: var(--blue); }
+  .header-sub {
+    font-size: 13px;
+    color: var(--label-secondary);
+    margin-top: 4px;
+    font-weight: 400;
+  }
+
+  /* ── Section ── */
+  .section { padding: 20px 16px 0; }
+  .section-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--label-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0 4px;
+    margin-bottom: 8px;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+
+  /* ── Severity selector ── */
+  .severity-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .sev-btn {
+    background: var(--fill-tertiary);
+    border: 2px solid transparent;
+    border-radius: var(--radius-inner);
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .sev-btn:active { transform: scale(0.93); }
+  .sev-icon { font-size: 26px; margin-bottom: 4px; line-height: 1.2; }
+  .sev-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .sev-sub {
+    font-size: 9px;
+    color: var(--label-tertiary);
+    font-weight: 500;
+    display: block;
+    line-height: 1.3;
+  }
+  .sev-btn.leve.active     { background: var(--green-light); border-color: var(--green); }
+  .sev-btn.moderado.active { background: var(--orange-light); border-color: var(--orange); }
+  .sev-btn.severo.active   { background: var(--red-light); border-color: var(--red); }
+  .sev-btn.leve     .sev-label { color: var(--green); }
+  .sev-btn.moderado .sev-label { color: var(--orange); }
+  .sev-btn.severo   .sev-label { color: var(--red); }
+
+  /* ── Stepper rows ── */
+  .input-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--separator);
+    gap: 12px;
+  }
+  .input-row:last-child { border-bottom: none; }
+  .input-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .input-icon.blue   { background: var(--blue-light); }
+  .input-icon.purple { background: #F2EEFF; }
+  .input-info { flex: 1; min-width: 0; }
+  .input-title { font-size: 15px; font-weight: 500; color: var(--label-primary); }
+  .input-hint  { font-size: 11px; color: var(--label-tertiary); margin-top: 1px; }
+  .stepper {
+    display: flex; align-items: center; gap: 10px;
+    flex-shrink: 0;
+  }
+  .stepper-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: var(--fill-tertiary);
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    color: var(--blue);
+    font-weight: 300;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    font-family: var(--font);
+  }
+  .stepper-btn:active { transform: scale(0.88); background: var(--separator); }
+  .stepper-val {
+    font-size: 17px;
+    font-weight: 600;
+    min-width: 48px;
+    text-align: center;
+    color: var(--label-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── CTA ── */
+  .cta-wrap { padding: 20px 16px 0; }
+  .cta-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--blue);
+    color: white;
+    font-family: var(--font);
+    font-size: 17px;
+    font-weight: 600;
+    border: none;
+    border-radius: var(--radius-card);
+    cursor: pointer;
+    letter-spacing: -0.2px;
+    box-shadow: 0 4px 20px rgba(0,122,255,0.35);
+    transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .cta-btn:active { transform: scale(0.97); }
+  .cta-btn.leve     { background: var(--green); box-shadow: 0 4px 20px rgba(52,199,89,0.4); }
+  .cta-btn.moderado { background: var(--orange); box-shadow: 0 4px 20px rgba(255,149,0,0.4); }
+  .cta-btn.severo   { background: var(--red); box-shadow: 0 4px 20px rgba(255,59,48,0.4); }
+
+  /* ── Results ── */
+  #results { padding: 20px 16px 0; display: none; }
+  #results.visible {
+    display: block;
+    animation: slideUp 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(32px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ── Hero card ── */
+  .hero-total {
+    border-radius: var(--radius-card);
+    padding: 28px 24px;
+    text-align: center;
+    margin-bottom: 14px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+  }
+  .hero-total.leve     { background: linear-gradient(135deg, #34C759 0%, #0fa847 100%); }
+  .hero-total.moderado { background: linear-gradient(135deg, #FF9500 0%, #e07600 100%); }
+  .hero-total.severo   { background: linear-gradient(135deg, #FF3B30 0%, #c91006 100%); }
+  .hero-orb1 {
+    position: absolute; top: -50px; right: -50px;
+    width: 180px; height: 180px;
+    background: rgba(255,255,255,0.09);
+    border-radius: 50%; pointer-events: none;
+  }
+  .hero-orb2 {
+    position: absolute; bottom: -70px; left: -30px;
+    width: 220px; height: 220px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%; pointer-events: none;
+  }
+  .hero-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.75);
+    margin-bottom: 8px;
+    position: relative; z-index: 1;
+  }
+  .hero-amount {
+    font-size: 50px;
+    font-weight: 700;
+    letter-spacing: -2.5px;
+    color: white;
+    line-height: 1;
+    margin-bottom: 6px;
+    font-variant-numeric: tabular-nums;
+    position: relative; z-index: 1;
+  }
+  .hero-amount sup {
+    font-size: 24px;
+    letter-spacing: 0;
+    vertical-align: super;
+    font-weight: 600;
+  }
+  .hero-context {
+    font-size: 13px;
+    color: rgba(255,255,255,0.82);
+    font-weight: 400;
+    position: relative; z-index: 1;
+  }
+  .hero-meta {
+    display: flex; justify-content: center; gap: 0;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    position: relative; z-index: 1;
+  }
+  .meta-item {
+    flex: 1;
+    text-align: center;
+    padding: 0 4px;
+    border-right: 1px solid rgba(255,255,255,0.18);
+  }
+  .meta-item:last-child { border-right: none; }
+  .meta-val {
+    font-size: 19px;
+    font-weight: 700;
+    color: white;
+    letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums;
+    display: block;
+  }
+  .meta-label {
+    font-size: 9px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.68);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+    display: block;
+    line-height: 1.3;
+  }
+
+  /* ── Breakdown ── */
+  .breakdown-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--label-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0 4px;
+    margin-bottom: 8px;
+  }
+  .breakdown-item {
+    display: flex;
+    align-items: center;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--separator);
+    gap: 12px;
+  }
+  .breakdown-item:last-child { border-bottom: none; }
+  .bd-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    flex-shrink: 0;
+  }
+  .bd-text { flex: 1; min-width: 0; }
+  .bd-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--label-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bd-detail {
+    font-size: 11px;
+    color: var(--label-tertiary);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+  .bd-bar {
+    height: 3px;
+    background: var(--separator);
+    border-radius: 2px;
+    margin-top: 5px;
+    overflow: hidden;
+  }
+  .bd-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.9s cubic-bezier(0.25,0.46,0.45,0.94) 0.2s;
+    width: 0%;
+  }
+  .bd-fill.leve     { background: var(--green); }
+  .bd-fill.moderado { background: var(--orange); }
+  .bd-fill.severo   { background: var(--red); }
+  .bd-val {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--label-primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ── Pct share ── */
+  .pct-share-wrap { margin-top: 14px; }
+  .pct-bar-track {
+    height: 10px;
+    background: var(--separator);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    margin-top: 8px;
+    margin-bottom: 12px;
+  }
+  .pct-seg {
+    height: 100%;
+    transition: width 1s cubic-bezier(0.25,0.46,0.45,0.94) 0.3s;
+    width: 0%;
+  }
+  .pct-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .pct-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--label-secondary);
+  }
+  .pct-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── Warning banner ── */
+  .warn-card {
+    border-radius: var(--radius-inner);
+    padding: 12px 14px;
+    margin-top: 14px;
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--orange-light);
+    border-left: 3px solid var(--orange);
+  }
+  .warn-card.red { background: #FFF0F0; border-left-color: var(--red); }
+  .warn-icon { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+  .warn-text { font-size: 12px; color: #5A3500; line-height: 1.55; }
+  .warn-card.red .warn-text { color: #680E08; }
+  .warn-text strong { font-weight: 700; }
+
+  /* ── Assumptions ── */
+  .assumptions {
+    margin-top: 14px;
+    padding: 14px 16px;
+    background: var(--fill-tertiary);
+    border-radius: var(--radius-inner);
+  }
+  .assump-title {
+    font-size: 11px; font-weight: 700;
+    color: var(--label-tertiary);
+    text-transform: uppercase; letter-spacing: 0.07em;
+    margin-bottom: 8px;
+  }
+  .assump-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
+  .assump-item {
+    font-size: 11px;
+    color: var(--label-secondary);
+    display: flex; gap: 5px; align-items: baseline;
+  }
+  .assump-item::before { content: '·'; color: var(--label-tertiary); flex-shrink: 0; }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    padding: 22px 20px 8px;
+    font-size: 11px;
+    color: var(--label-tertiary);
+    line-height: 1.65;
+  }
+  .source-tag {
+    display: inline-block;
+    background: white;
+    border: 1px solid var(--separator);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--label-secondary);
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+    box-shadow: var(--shadow-card);
+  }
+  .divider {
+    height: 1px;
+    background: var(--separator);
+    margin: 20px 16px 0;
+    border-radius: 1px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-badge">
+    <span class="dot"></span>PRRSV · España
+  </div>
+  <h1>Impacto<br><span>Económico</span></h1>
+  <div class="header-sub">Calculadora basada en la cepa Rosalía PRRSV-1 · 2026</div>
+</div>
+
+<!-- 1 · SEVERIDAD -->
+<div class="section">
+  <div class="section-label">1 · Severidad del brote</div>
+  <div class="severity-grid">
+    <div class="sev-btn leve" onclick="setSev('leve',this)">
+      <div class="sev-icon">🟡</div>
+      <span class="sev-label">Leve</span>
+      <span class="sev-sub">PRRSV-1 clásico</span>
+    </div>
+    <div class="sev-btn moderado" onclick="setSev('moderado',this)">
+      <div class="sev-icon">🟠</div>
+      <span class="sev-label">Moderado</span>
+      <span class="sev-sub">Cepa virulenta</span>
+    </div>
+    <div class="sev-btn severo active" onclick="setSev('severo',this)">
+      <div class="sev-icon">🔴</div>
+      <span class="sev-label">Severo</span>
+      <span class="sev-sub">Tipo Rosalía</span>
+    </div>
+  </div>
+</div>
+
+<!-- 2 · PARÁMETROS -->
+<div class="section">
+  <div class="section-label">2 · Parámetros de la granja</div>
+  <div class="card">
+    <div class="input-row">
+      <div class="input-icon blue">🐷</div>
+      <div class="input-info">
+        <div class="input-title">Número de cerdas</div>
+        <div class="input-hint">Reproductoras activas</div>
+      </div>
+      <div class="stepper">
+        <button class="stepper-btn" onclick="adj('cerdas',-50)">−</button>
+        <div class="stepper-val" id="v-cerdas">500</div>
+        <button class="stepper-btn" onclick="adj('cerdas',50)">+</button>
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-icon purple">📅</div>
+      <div class="input-info">
+        <div class="input-title">Duración del brote</div>
+        <div class="input-hint">Semanas de impacto activo</div>
+      </div>
+      <div class="stepper">
+        <button class="stepper-btn" onclick="adj('semanas',-1)">−</button>
+        <div class="stepper-val" id="v-semanas">8</div>
+        <button class="stepper-btn" onclick="adj('semanas',1)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta-wrap">
+  <button class="cta-btn severo" id="calcBtn" onclick="calcular()">
+    <span>Calcular impacto económico</span>
+    <span style="font-size:18px">→</span>
+  </button>
+</div>
+
+<!-- ── RESULTS ── -->
+<div id="results">
+
+  <!-- Hero -->
+  <div class="hero-total severo" id="heroCard">
+    <div class="hero-orb1"></div>
+    <div class="hero-orb2"></div>
+    <div class="hero-eyebrow">Pérdida total estimada</div>
+    <div class="hero-amount" id="heroAmount"><sup>€</sup>0</div>
+    <div class="hero-context" id="heroCtx">—</div>
+    <div class="hero-meta">
+      <div class="meta-item">
+        <span class="meta-val" id="metaAnual">—</span>
+        <span class="meta-label">€ / cerda / año</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-val" id="metaSemana">—</span>
+        <span class="meta-label">€ / semana</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-val" id="metaMort">—</span>
+        <span class="meta-label">% mortalidad sow</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Breakdown -->
+  <div class="breakdown-title">Desglose por categoría</div>
+  <div class="card" id="breakdownCard"></div>
+
+  <!-- Distribución visual -->
+  <div class="section" style="padding-top:14px;">
+    <div class="card" style="padding:16px 18px;">
+      <div style="font-size:13px;font-weight:600;color:var(--label-primary);margin-bottom:2px;">Distribución del coste</div>
+      <div style="font-size:11px;color:var(--label-tertiary);margin-bottom:10px;">% sobre pérdida total</div>
+      <div class="pct-bar-track" id="pctBar"></div>
+      <div class="pct-legend" id="pctLegend"></div>
+    </div>
+  </div>
+
+  <!-- Warning -->
+  <div class="section" style="padding-top:0;" id="warnSection"></div>
+
+  <!-- Assumptions -->
+  <div class="section" style="padding-top:14px;">
+    <div class="assumptions">
+      <div class="assump-title">⚙️ Parámetros de referencia utilizados</div>
+      <div class="assump-grid" id="assumpGrid"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="source-tag">📄 Evidencia científica base</div><br>
+    Sánchez-Carvajal et al., <em>The Veterinary Journal</em> 317 (2026) 106647<br>
+    <em>Immunopathogenesis of lung lesions induced by the highly virulent<br>
+    Rosalía strain of PRRSV-1 circulating in Spain since 2020</em><br><br>
+    Valores económicos de referencia: sector porcino español 2025–2026.<br>
+    Esta calculadora es orientativa · Consulta con tu veterinario.<br><br>
+    <span style="color:var(--separator)">·</span>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──
+let state = { sev: 'severo', cerdas: 500, semanas: 8 };
+
+// ── SEVERITY PARAMS (from paper + Spanish swine benchmarks 2025-26) ──
+const SEV = {
+  leve: {
+    label: 'Leve', color: 'leve',
+    sowMortRate: 0.002,
+    pigletMortIncrease: 0.12,
+    abortionRate: 0.03,
+    litterReduction: 0.3,
+    adgReduction: 0.08,
+    vetMultiplier: 1.8,
+    secondaryInfFactor: 0.2,
+  },
+  moderado: {
+    label: 'Moderado', color: 'moderado',
+    sowMortRate: 0.006,
+    pigletMortIncrease: 0.28,
+    abortionRate: 0.07,
+    litterReduction: 0.7,
+    adgReduction: 0.15,
+    vetMultiplier: 2.8,
+    secondaryInfFactor: 0.5,
+  },
+  severo: {
+    // Based on Rosalía PRRSV-1 strain (Sánchez-Carvajal et al. 2026):
+    // >20% mortality, 57% PNP at 10 dpi, CD163+ PAM depletion,
+    // endothelial activation, reduced ADG, severe interstitial pneumonia
+    label: 'Severo · Rosalía', color: 'severo',
+    sowMortRate: 0.014,
+    pigletMortIncrease: 0.52,
+    abortionRate: 0.15,
+    litterReduction: 1.5,
+    adgReduction: 0.25,
+    vetMultiplier: 4.5,
+    secondaryInfFactor: 1.0,
+  }
+};
+
+// ── ECONOMIC CONSTANTS (sector porcino España 2025-26) ──
+const ECO = {
+  sowReplacement: 750,
+  pigletWeanValue: 40,
+  slaughterPigValue: 165,
+  littersPerYear: 2.35,
+  pigletsBornAlive: 13.2,
+  weanMortBaseline: 0.12,
+  growthDays: 150,
+  feedCostPerPigDay: 1.1,
+  vetBasePerSowYear: 55,
+  secondaryInfBase: 35,
+  weeksPerYear: 52,
+};
+
+// ── HELPERS ──
+function fmt(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(2).replace('.', ',') + 'M';
+  return Math.round(n).toLocaleString('es-ES');
+}
+
+function setSev(s, el) {
+  state.sev = s;
+  document.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('calcBtn').className = 'cta-btn ' + s;
+}
+
+function adj(key, delta) {
+  const limits = { cerdas: [50, 10000, 50], semanas: [1, 52, 1] };
+  const [min, max] = limits[key];
+  state[key] = Math.max(min, Math.min(max, state[key] + delta));
+  document.getElementById('v-' + key).textContent = state[key];
+}
+
+// ── CALCULATE ──
+function calcular() {
+  const p = SEV[state.sev];
+  const { cerdas, semanas } = state;
+  const wpy = ECO.weeksPerYear;
+
+  // 1 · Sow mortality
+  const sowDeaths = cerdas * p.sowMortRate * semanas;
+  const c_sowMort = sowDeaths * ECO.sowReplacement;
+
+  // 2 · Piglet mortality
+  const pigsAtRisk_wk = cerdas * (ECO.littersPerYear / wpy) * ECO.pigletsBornAlive;
+  const extraPigletDeaths = pigsAtRisk_wk * semanas * p.pigletMortIncrease;
+  const c_pigletMort = extraPigletDeaths * ECO.pigletWeanValue;
+
+  // 3 · Reproductive losses
+  const littersAtRisk_wk = cerdas * (ECO.littersPerYear / wpy);
+  const abortsLost = littersAtRisk_wk * semanas * p.abortionRate;
+  const c_abortions = abortsLost * ECO.pigletsBornAlive * ECO.pigletWeanValue * 0.65;
+  const pigletsLostLitter = littersAtRisk_wk * semanas * p.litterReduction;
+  const c_litter = pigletsLostLitter * ECO.pigletWeanValue;
+  const c_repro = c_abortions + c_litter;
+
+  // 4 · Performance losses (ADG reduction)
+  const pigletsAffected = pigsAtRisk_wk * semanas * (1 - ECO.weanMortBaseline);
+  const extraDays = ECO.growthDays * p.adgReduction / (1 - p.adgReduction);
+  const c_feed = pigletsAffected * extraDays * ECO.feedCostPerPigDay;
+  const c_saleValue = pigletsAffected * ECO.slaughterPigValue * p.adgReduction * 0.18;
+  const c_perf = c_feed + c_saleValue;
+
+  // 5 · Veterinary & treatments
+  const vetBase_period = ECO.vetBasePerSowYear / wpy * semanas * cerdas;
+  const c_vet = vetBase_period * (p.vetMultiplier - 1);
+
+  // 6 · Secondary infections (PRDC — PAM depletion)
+  const c_secondary = ECO.secondaryInfBase / wpy * semanas * cerdas * p.secondaryInfFactor;
+
+  // 7 · Replacement logistics
+  const c_replace = sowDeaths * 100;
+
+  const total = c_sowMort + c_pigletMort + c_repro + c_perf + c_vet + c_secondary + c_replace;
+  const perSowYear = total / cerdas / (semanas / wpy);
+  const perWeek = total / semanas;
+  const sowMortPct = (sowDeaths / cerdas * 100).toFixed(1);
+
+  // ── RENDER HERO ──
+  const hero = document.getElementById('heroCard');
+  hero.className = 'hero-total ' + p.color;
+  document.getElementById('heroAmount').innerHTML = `<sup>€</sup>${fmt(total)}`;
+  document.getElementById('heroCtx').textContent =
+    `${semanas} sem. · ${cerdas} cerdas · ${p.label}`;
+  document.getElementById('metaAnual').textContent = fmt(perSowYear) + '€';
+  document.getElementById('metaSemana').textContent = fmt(perWeek) + '€';
+  document.getElementById('metaMort').textContent = sowMortPct + '%';
+
+  // ── RENDER BREAKDOWN ──
+  const PALETTE = [
+    '#FF3B30','#FF9500','#FFCC00','#34C759','#007AFF','#5856D6','#AF52DE'
+  ];
+  const items = [
+    { icon:'💀', bg:'#FFE9E8', name:'Mortalidad reproductoras',
+      detail:`${sowDeaths.toFixed(0)} bajas × €${ECO.sowReplacement} reposición`, val: c_sowMort },
+    { icon:'🐽', bg:'#FFE9E8', name:'Mortalidad de lechones',
+      detail:`+${(p.pigletMortIncrease*100).toFixed(0)}% mortalidad extra · ${extraPigletDeaths.toFixed(0)} animales`, val: c_pigletMort },
+    { icon:'🚫', bg:'#FFF4E5', name:'Pérdidas reproductivas',
+      detail:`Abortos + −${p.litterReduction} lechones/camada`, val: c_repro },
+    { icon:'📉', bg:'#FFF4E5', name:'Menor ganancia de peso',
+      detail:`−${(p.adgReduction*100).toFixed(0)}% GMD · +${extraDays.toFixed(0)} días extra por cerdo`, val: c_perf },
+    { icon:'💉', bg:'#E8F2FF', name:'Costes veterinarios y tratamiento',
+      detail:`×${p.vetMultiplier.toFixed(1)} sobre coste base anual`, val: c_vet },
+    { icon:'🦠', bg:'#F2EEFF', name:'Infecciones secundarias (PRDC)',
+      detail:`Susceptibilidad aumentada · deplección CD163⁺`, val: c_secondary },
+    { icon:'🔄', bg:'#E8F9ED', name:'Reposición de reproductoras',
+      detail:`Prima urgencia + gestión · ${sowDeaths.toFixed(0)} animales`, val: c_replace },
+  ].sort((a,b) => b.val - a.val);
+
+  const maxVal = items[0].val;
+  const sevClass = p.color;
+
+  let html = '';
+  items.forEach(item => {
+    const pct = Math.round(item.val / maxVal * 100);
+    const pctTotal = (item.val / total * 100).toFixed(1);
+    html += `
+      <div class="breakdown-item">
+        <div class="bd-icon" style="background:${item.bg}">${item.icon}</div>
+        <div class="bd-text">
+          <div class="bd-name">${item.name}</div>
+          <div class="bd-detail">${item.detail} · <strong>${pctTotal}%</strong></div>
+          <div class="bd-bar">
+            <div class="bd-fill ${sevClass}" style="width:0%" data-target="${pct}%"></div>
+          </div>
+        </div>
+        <div class="bd-val">€${fmt(item.val)}</div>
+      </div>`;
+  });
+  document.getElementById('breakdownCard').innerHTML = html;
+
+  // Animate bars with stagger
+  const fills = document.querySelectorAll('.bd-fill');
+  fills.forEach((f, i) => {
+    setTimeout(() => { f.style.width = f.dataset.target; }, 150 + i * 60);
+  });
+
+  // ── STACKED BAR ──
+  const labels = ['Mortalidad','Lechones','Reproductivo','Rendimiento','Veterinario','Secundarias','Reposición'];
+  const vals = [c_sowMort, c_pigletMort, c_repro, c_perf, c_vet, c_secondary, c_replace];
+  const colors = ['#FF3B30','#FF6B6B','#FF9500','#FFCC00','#007AFF','#5856D6','#34C759'];
+
+  let barHTML = '';
+  let legendHTML = '';
+  vals.forEach((v, i) => {
+    const pct = (v / total * 100).toFixed(1);
+    barHTML += `<div class="pct-seg" data-target="${pct}%" style="background:${colors[i]};width:0%"></div>`;
+    legendHTML += `<div class="pct-item"><div class="pct-dot" style="background:${colors[i]}"></div>${labels[i]}: ${pct}%</div>`;
+  });
+  document.getElementById('pctBar').innerHTML = barHTML;
+  document.getElementById('pctLegend').innerHTML = legendHTML;
+
+  setTimeout(() => {
+    document.querySelectorAll('.pct-seg').forEach(s => {
+      s.style.width = s.dataset.target;
+    });
+  }, 300);
+
+  // ── WARNING ──
+  let warnHTML = '';
+  if (state.sev === 'severo') {
+    warnHTML = `<div class="warn-card red" style="margin-top:14px">
+      <div class="warn-icon">⚠️</div>
+      <div class="warn-text">
+        <strong>Cepa Rosalía confirmada (PRRSV-1 · España 2020+):</strong>
+        mortalidad >20%, neumonía proliferativa-necrotizante (PNP) en el 57% de animales a 10 dpi,
+        activación endotelial severa y deplección de macrófagos CD163⁺.
+        Las cifras no incluyen coste reputacional, restricciones de movimiento ni impacto en mercados.
+      </div>
+    </div>`;
+  } else if (state.sev === 'moderado') {
+    warnHTML = `<div class="warn-card" style="margin-top:14px">
+      <div class="warn-icon">📋</div>
+      <div class="warn-text">
+        <strong>Cepa virulenta:</strong> riesgo de evolución a patrón Rosalía si la cepa pertenece
+        al clado PR40. Monitoriza la respuesta clínica las primeras 72h y descarta coinfección con PCV2.
+      </div>
+    </div>`;
+  }
+  document.getElementById('warnSection').innerHTML = warnHTML;
+
+  // ── ASSUMPTIONS ──
+  const assumptions = [
+    `${ECO.littersPerYear} partos/cerda/año`,
+    `${ECO.pigletsBornAlive} nacidos vivos/camada`,
+    `€${ECO.pigletWeanValue} valor lechón destete`,
+    `€${ECO.slaughterPigValue} precio cerdo sacrificio`,
+    `€${ECO.sowReplacement} coste reposición cerda`,
+    `€${ECO.vetBasePerSowYear}/cerda/año vet. base`,
+    `€${ECO.feedCostPerPigDay}/día pienso cebo`,
+    `${ECO.growthDays} días media engorde`,
+  ];
+  document.getElementById('assumpGrid').innerHTML =
+    assumptions.map(t => `<div class="assump-item">${t}</div>`).join('');
+
+  // ── SHOW ──
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+  res.classList.remove('visible');
+  void res.offsetWidth; // reflow
+  res.classList.add('visible');
+  setTimeout(() => res.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+}
+
+// Run on load
+calcular();
+</script>
+</body>
+</html>
